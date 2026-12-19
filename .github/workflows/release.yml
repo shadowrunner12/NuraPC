@@ -1,0 +1,111 @@
+name: Build & Release Nura Calendar (Windows)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump type (patch / minor / major / custom)"
+        required: true
+        default: "patch"
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+          - custom
+      custom_version:
+        description: "Custom version (only if bump=custom, e.g. 1.2.0)"
+        required: false
+        default: ""
+        type: string
+      release_notes:
+        description: "Optional release notes"
+        required: false
+        default: "Updated Nura Calendar Windows 11 widget."
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  prepare-version:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+      tag: ${{ steps.bump.outputs.tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Bump version across package.json, tauri.conf.json, and Cargo.toml
+        id: bump
+        run: |
+          TARGET="${{ inputs.bump }}"
+          if [ "$TARGET" = "custom" ]; then
+            TARGET="${{ inputs.custom_version }}"
+          fi
+          node scripts/bump-version.mjs "$TARGET"
+          NEW_VER=$(node -p "require('./package.json').version")
+          echo "version=$NEW_VER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$NEW_VER" >> "$GITHUB_OUTPUT"
+
+      - name: Commit version bump and push tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml
+          git commit -m "chore(release): v${{ steps.bump.outputs.version }}"
+          git tag "${{ steps.bump.outputs.tag }}"
+          git push origin HEAD:main
+          git push origin "${{ steps.bump.outputs.tag }}"
+
+  build-windows:
+    needs: [prepare-version]
+    if: always() && (github.event_name == 'push' || needs.prepare-version.result == 'success')
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && needs.prepare-version.outputs.tag || github.ref }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build and Release Tauri Windows App
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "Nura Calendar v__VERSION__"
+          releaseBody: ${{ inputs.release_notes || 'Automatic release of Nura Calendar for Windows 11.' }}
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true

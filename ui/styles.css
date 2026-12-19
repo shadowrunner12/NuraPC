@@ -1,0 +1,529 @@
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg: #F3F6F9;
+  --surface: #FFFFFF;
+  --surface-variant: #E5EDF3;
+  --text: #18222C;
+  --text-muted: #475866;
+  --primary: #0A6D94;
+  --primary-dark: #064C69;
+  --primary-container: #D2ECFA;
+  --on-primary-container: #001F2B;
+  --banner-start: #0A6D94;
+  --banner-end: #064C69;
+  --amber: #F59E0B;
+  --holiday: #D32F2F;
+  --holiday-on-header: #FF8A8A;
+  --border: rgba(10, 109, 148, 0.12);
+  --shadow: 0 12px 32px rgba(6, 76, 105, 0.16);
+}
+
+[data-theme="dark"] {
+  --bg: #0F171E;
+  --surface: #17222B;
+  --surface-variant: #22313D;
+  --text: #E3EBF2;
+  --text-muted: #A9BAC7;
+  --primary: #7AD0F5;
+  --primary-dark: #0D4E6B;
+  --primary-container: #0D4E6B;
+  --on-primary-container: #C7E9FA;
+  --banner-start: #0C364A;
+  --banner-end: #062736;
+  --amber: #F59E0B;
+  --holiday: #FF6E6E;
+  --holiday-on-header: #FF8A8A;
+  --border: rgba(122, 208, 245, 0.14);
+  --shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  font-family: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
+  color: var(--text);
+  overflow: hidden;
+}
+
+.widget-shell {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px 12px;
+  gap: 10px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+/* Top Action Row */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: grab;
+}
+
+.top-bar:active {
+  cursor: grabbing;
+}
+
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+.brand-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.version-pill {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: var(--surface-variant);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon-btn {
+  border: none;
+  background: var(--surface);
+  color: var(--text-muted);
+  height: 26px;
+  min-width: 26px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.icon-btn:hover {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.icon-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .icon-btn.active {
+  color: #003549;
+}
+
+.close-btn:hover {
+  background: rgba(211, 47, 47, 0.15);
+  color: var(--holiday);
+}
+
+/* Nura Selected Date Banner */
+.date-banner {
+  background: linear-gradient(135deg, var(--banner-start), var(--banner-end));
+  color: #ffffff;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.weekday-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.holiday-chip {
+  font-size: 10.5px;
+  font-weight: 600;
+  background: rgba(255, 138, 138, 0.22);
+  color: var(--holiday-on-header);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.shamsi-main {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  line-height: 1.35;
+}
+
+.gregorian-sub {
+  font-size: 12px;
+  opacity: 0.85;
+  font-weight: 400;
+}
+
+/* Main Calendar Card */
+.calendar-card {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 10px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--border);
+}
+
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nav-arrow {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 9px;
+  background: var(--surface-variant);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.nav-arrow:hover {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+[dir="ltr"] .nav-arrow svg {
+  transform: rotate(180deg);
+}
+
+.month-title-btn {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.month-title-btn:hover {
+  background: var(--surface-variant);
+}
+
+.jump-panel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+
+.jump-select, .jump-input {
+  flex: 1;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 0 8px;
+  outline: none;
+}
+
+.jump-input {
+  max-width: 78px;
+  text-align: center;
+}
+
+.jump-go-btn {
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .jump-go-btn {
+  color: #003549;
+}
+
+/* Weekday Header Row */
+.weekday-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding-bottom: 2px;
+}
+
+.weekday-row .friday-col {
+  color: var(--holiday);
+}
+
+/* Days Grid */
+.days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.day-cell {
+  height: 34px;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.day-cell:hover {
+  background: var(--surface-variant);
+}
+
+.day-cell.empty {
+  cursor: default;
+  pointer-events: none;
+}
+
+.day-cell.holiday {
+  color: var(--holiday);
+  font-weight: 600;
+}
+
+.day-cell.selected {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-color: var(--primary);
+  font-weight: 700;
+}
+
+.day-cell.selected.holiday {
+  color: var(--holiday);
+}
+
+.day-cell.today {
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .day-cell.today {
+  color: #003549;
+}
+
+.day-cell.today.selected {
+  box-shadow: 0 0 0 2px var(--amber);
+}
+
+.occasion-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--amber);
+  position: absolute;
+  bottom: 3px;
+}
+
+.day-cell.holiday .occasion-dot {
+  background: var(--holiday);
+}
+
+.day-cell.today .occasion-dot {
+  background: var(--amber);
+}
+
+/* Occasions Card */
+.occasions-card {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow: hidden;
+}
+
+.occasions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.occasions-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.occasions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.occasion-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.occasion-bullet {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  flex-shrink: 0;
+}
+
+.occasion-item.holiday .occasion-bullet {
+  background: var(--holiday);
+}
+
+.occasion-item.holiday .occasion-name {
+  color: var(--holiday);
+  font-weight: 600;
+}
+
+.occasion-empty {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+/* Update Bar */
+.update-bar {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-radius: 10px;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.update-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.update-progress-track {
+  width: 100%;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.14);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.update-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--primary);
+  transition: width 0.2s ease;
+}
+
+.update-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.update-install-btn {
+  border: none;
+  background: var(--primary);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .update-install-btn {
+  color: #003549;
+}
+
+.update-dismiss-btn {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.hidden {
+  display: none !important;
+}
