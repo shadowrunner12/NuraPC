@@ -13,15 +13,15 @@ import {
   toJalali,
   toPersianDigits,
 } from "./jalali.js";
-import { getOccasionsForDate, isOfficialHoliday } from "./occasions.js";
+import { OFFICIAL_OCCASIONS, getOccasionsForDate } from "./occasions.js";
 
 const tauriCore = window.__TAURI__?.core;
 const tauriEvent = window.__TAURI__?.event;
 
-const PREFS_KEY = "nura_win11_prefs_v2";
+const PREFS_KEY = "nura_win11_prefs_v3";
 const COMPACT_HEIGHT_THRESHOLD = 270;
 const COMPACT_SIZE = { width: 300, height: 118 };
-const DEFAULT_FULL_SIZE = { width: 360, height: 540 };
+const DEFAULT_FULL_SIZE = { width: 360, height: 550 };
 
 function loadPrefs() {
   try {
@@ -31,8 +31,8 @@ function loadPrefs() {
       return {
         lang: parsed.lang || "fa",
         theme: parsed.theme || "system",
-        windowMode: parsed.windowMode || "desktop", // "desktop" | "top" | "tray"
-        displayMode: parsed.displayMode || "full", // "full" | "compact"
+        windowMode: parsed.windowMode || "desktop",
+        displayMode: parsed.displayMode || "full",
         fullSize: parsed.fullSize || { ...DEFAULT_FULL_SIZE },
       };
     }
@@ -66,23 +66,23 @@ let programmaticResize = false;
 
 const el = {
   brandTitle: document.getElementById("brandTitle"),
-  versionPill: document.getElementById("versionPill"),
-  btnToday: document.getElementById("btnToday"),
-  todayBtnText: document.getElementById("todayBtnText"),
-  btnCompactQuick: document.getElementById("btnCompactQuick"),
+  topLangSwitch: document.getElementById("topLangSwitch"),
+  btnPinQuick: document.getElementById("btnPinQuick"),
   btnSettings: document.getElementById("btnSettings"),
-  btnHide: document.getElementById("btnHide"),
-  dateBanner: document.getElementById("dateBanner"),
+  btnToday: document.getElementById("btnToday"),
+  footerTodayText: document.getElementById("footerTodayText"),
+  btnCompactQuick: document.getElementById("btnCompactQuick"),
+  compactBanner: document.getElementById("compactBanner"),
   btnExpandFromCompact: document.getElementById("btnExpandFromCompact"),
   btnSettingsFromCompact: document.getElementById("btnSettingsFromCompact"),
-  selectedWeekday: document.getElementById("selectedWeekday"),
-  holidayChip: document.getElementById("holidayChip"),
-  selectedShamsi: document.getElementById("selectedShamsi"),
-  selectedGregorian: document.getElementById("selectedGregorian"),
+  compactWeekday: document.getElementById("compactWeekday"),
+  compactShamsi: document.getElementById("compactShamsi"),
+  compactGregorian: document.getElementById("compactGregorian"),
   btnPrevMonth: document.getElementById("btnPrevMonth"),
   btnNextMonth: document.getElementById("btnNextMonth"),
   btnJumpToggle: document.getElementById("btnJumpToggle"),
   monthYearLabel: document.getElementById("monthYearLabel"),
+  gregorianRangeLabel: document.getElementById("gregorianRangeLabel"),
   jumpPanel: document.getElementById("jumpPanel"),
   jumpMonth: document.getElementById("jumpMonth"),
   jumpYear: document.getElementById("jumpYear"),
@@ -90,6 +90,7 @@ const el = {
   weekdayRow: document.getElementById("weekdayRow"),
   daysGrid: document.getElementById("daysGrid"),
   occasionsTitle: document.getElementById("occasionsTitle"),
+  occasionsScopeBadge: document.getElementById("occasionsScopeBadge"),
   occasionsList: document.getElementById("occasionsList"),
   updateBar: document.getElementById("updateBar"),
   updateText: document.getElementById("updateText"),
@@ -116,6 +117,7 @@ const el = {
   optThemeDark: document.getElementById("optThemeDark"),
   lblLang: document.getElementById("lblLang"),
   btnCheckUpdateInSettings: document.getElementById("btnCheckUpdateInSettings"),
+  versionCaption: document.getElementById("versionCaption"),
   segDisplayMode: document.getElementById("segDisplayMode"),
   radioWindowMode: document.getElementById("radioWindowMode"),
   segTheme: document.getElementById("segTheme"),
@@ -126,10 +128,15 @@ function fmtNum(n) {
   return prefs.lang === "fa" ? toPersianDigits(n) : String(n);
 }
 
-function applyTheme() {
+async function applyTheme() {
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   const resolved = prefs.theme === "system" ? (prefersDark ? "dark" : "light") : prefs.theme;
   document.documentElement.setAttribute("data-theme", resolved);
+  if (tauriCore) {
+    try {
+      await tauriCore.invoke("set_glass_theme", { isDark: resolved === "dark" });
+    } catch (_) {}
+  }
 }
 
 function applyLanguage() {
@@ -137,8 +144,7 @@ function applyLanguage() {
   document.documentElement.lang = isFa ? "fa" : "en";
   document.documentElement.dir = isFa ? "rtl" : "ltr";
   el.brandTitle.textContent = isFa ? "تقویم نورا" : "Nura Calendar";
-  el.todayBtnText.textContent = isFa ? "امروز" : "Today";
-  el.occasionsTitle.textContent = isFa ? "مناسبت‌های روز" : "Day Occasions";
+  el.occasionsTitle.textContent = isFa ? "مناسبت‌ها" : "Occasions";
   el.btnJumpGo.textContent = isFa ? "برو" : "Go";
   el.btnInstallUpdate.textContent = isFa ? "نصب آپدیت" : "Install";
   el.settingsTitle.textContent = isFa ? "تنظیمات" : "Settings";
@@ -158,10 +164,15 @@ function applyLanguage() {
   el.optThemeDark.textContent = isFa ? "تیره" : "Dark";
   el.lblLang.textContent = isFa ? "زبان" : "Language";
   el.btnCheckUpdateInSettings.textContent = isFa ? "بررسی آپدیت خودکار از گیت‌هاب" : "Check for GitHub Updates";
+
+  el.topLangSwitch.querySelectorAll(".lang-pill").forEach((b) => {
+    b.classList.toggle("active", b.dataset.lang === prefs.lang);
+  });
   populateJumpMonths();
 }
 
 function syncSettingsUI() {
+  el.btnPinQuick.classList.toggle("active", prefs.windowMode === "top");
   el.segDisplayMode.querySelectorAll(".seg-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.value === prefs.displayMode);
   });
@@ -213,7 +224,6 @@ function closeSettings() {
   el.settingsOverlay.classList.add("hidden");
 }
 
-// Render crisp 32x32 day-number badge for Windows System Tray
 async function updateLiveTrayIcon() {
   if (!tauriCore) return;
   try {
@@ -224,7 +234,6 @@ async function updateLiveTrayIcon() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Persian Azure rounded badge
     ctx.clearRect(0, 0, size, size);
     const r = 7;
     ctx.fillStyle = "#0A6D94";
@@ -241,11 +250,9 @@ async function updateLiveTrayIcon() {
     ctx.closePath();
     ctx.fill();
 
-    // Solar Amber top accent line
     ctx.fillStyle = "#F59E0B";
     ctx.fillRect(6, 3, size - 12, 3);
 
-    // Day number text
     const dayStr = fmtNum(today.jd);
     ctx.fillStyle = "#FFFFFF";
     ctx.font = "700 17px Vazirmatn, Segoe UI, Tahoma, sans-serif";
@@ -293,7 +300,7 @@ function renderWeekdays() {
   });
 }
 
-function renderSelectedHeader() {
+function renderCompactAndFooter() {
   const isFa = prefs.lang === "fa";
   const wIdx = jalaliWeekdayIndex(selected.jy, selected.jm, selected.jd);
   const weekdayName = isFa ? FA_WEEKDAYS_FULL[wIdx] : EN_WEEKDAYS_FULL[wIdx];
@@ -301,38 +308,53 @@ function renderSelectedHeader() {
   const greg = toGregorian(selected.jy, selected.jm, selected.jd);
   const gMonth = isFa ? GREGORIAN_MONTHS_FA[greg.gm - 1] : GREGORIAN_MONTHS_EN[greg.gm - 1];
 
-  el.selectedWeekday.textContent = weekdayName;
-  el.selectedShamsi.textContent = `${fmtNum(selected.jd)} ${monthName} ${fmtNum(selected.jy)}`;
-  el.selectedGregorian.textContent = isFa
+  el.compactWeekday.textContent = weekdayName;
+  el.compactShamsi.textContent = `${fmtNum(selected.jd)} ${monthName} ${fmtNum(selected.jy)}`;
+  el.compactGregorian.textContent = isFa
     ? `${fmtNum(greg.gd)} ${gMonth} ${fmtNum(greg.gy)}`
     : `${gMonth} ${greg.gd}, ${greg.gy}`;
 
-  const holiday = wIdx === 6 || isOfficialHoliday(selected.jy, selected.jm, selected.jd);
-  el.holidayChip.textContent = isFa ? "تعطیل رسمی" : "Holiday";
-  el.holidayChip.classList.toggle("hidden", !holiday);
+  const twIdx = jalaliWeekdayIndex(today.jy, today.jm, today.jd);
+  const tWeekday = isFa ? FA_WEEKDAYS_FULL[twIdx] : EN_WEEKDAYS_FULL[twIdx];
+  const tMonth = isFa ? FA_MONTHS[today.jm - 1] : EN_MONTHS[today.jm - 1];
+  el.footerTodayText.textContent = isFa
+    ? `امروز: ${tWeekday} ${fmtNum(today.jd)} ${tMonth} ${fmtNum(today.jy)}`
+    : `Today: ${tWeekday}, ${today.jd} ${tMonth} ${today.jy}`;
 }
 
 function renderOccasions() {
   const isFa = prefs.lang === "fa";
-  const items = getOccasionsForDate(selected.jy, selected.jm, selected.jd);
+  const yearItems = OFFICIAL_OCCASIONS[viewYear] || [];
+  const monthItems = yearItems.filter((item) => item.month === viewMonth);
+  const monthName = isFa ? FA_MONTHS[viewMonth - 1] : EN_MONTHS[viewMonth - 1];
+
+  el.occasionsScopeBadge.textContent = monthName;
   el.occasionsList.innerHTML = "";
 
-  if (!items.length) {
+  if (!monthItems.length) {
     const empty = document.createElement("div");
     empty.className = "occasion-empty";
-    empty.textContent = isFa ? "مناسبت رسمی ثبت نشده است." : "No official occasions for this day.";
+    empty.textContent = isFa ? "مناسبت رسمی برای این ماه ثبت نشده است." : "No official occasions for this month.";
     el.occasionsList.appendChild(empty);
     return;
   }
 
-  items.forEach((occ) => {
+  monthItems.forEach((occ) => {
     const row = document.createElement("div");
-    row.className = `occasion-item${occ.isHoliday ? " holiday" : ""}`;
+    const isSelectedDay =
+      selected.jy === viewYear && selected.jm === viewMonth && selected.jd === occ.day;
+    row.className = `occasion-row${occ.isHoliday ? " holiday" : ""}${isSelectedDay ? " active-day" : ""}`;
+
     const bullet = document.createElement("span");
-    bullet.className = "occasion-bullet";
+    bullet.className = "occ-bullet";
+    bullet.textContent = "•";
+
     const text = document.createElement("span");
-    text.className = "occasion-name";
-    text.textContent = isFa ? occ.titleFa : occ.titleEn;
+    text.className = "occ-text";
+    text.textContent = isFa
+      ? `${fmtNum(occ.day)} ${monthName} - ${occ.titleFa}`
+      : `${occ.day} ${monthName} - ${occ.titleEn}`;
+
     row.appendChild(bullet);
     row.appendChild(text);
     el.occasionsList.appendChild(row);
@@ -344,9 +366,16 @@ function renderGrid() {
   const monthName = isFa ? FA_MONTHS[viewMonth - 1] : EN_MONTHS[viewMonth - 1];
   el.monthYearLabel.textContent = `${monthName} ${fmtNum(viewYear)}`;
 
-  const firstDayOffset = jalaliWeekdayIndex(viewYear, viewMonth, 1);
   const daysInMonth = jalaliMonthLength(viewYear, viewMonth);
+  const gStart = toGregorian(viewYear, viewMonth, 1);
+  const gEnd = toGregorian(viewYear, viewMonth, daysInMonth);
+  const gMonths = isFa ? GREGORIAN_MONTHS_FA : GREGORIAN_MONTHS_EN;
+  el.gregorianRangeLabel.textContent =
+    gStart.gy === gEnd.gy
+      ? `${gMonths[gStart.gm - 1]} - ${gMonths[gEnd.gm - 1]} ${fmtNum(gEnd.gy)}`
+      : `${gMonths[gStart.gm - 1]} ${fmtNum(gStart.gy)} - ${gMonths[gEnd.gm - 1]} ${fmtNum(gEnd.gy)}`;
 
+  const firstDayOffset = jalaliWeekdayIndex(viewYear, viewMonth, 1);
   el.daysGrid.innerHTML = "";
 
   for (let i = 0; i < firstDayOffset; i += 1) {
@@ -389,7 +418,7 @@ function renderGrid() {
 
 function renderAll() {
   renderWeekdays();
-  renderSelectedHeader();
+  renderCompactAndFooter();
   renderGrid();
   renderOccasions();
 }
@@ -405,6 +434,7 @@ function shiftMonth(delta) {
   }
   populateJumpMonths();
   renderGrid();
+  renderOccasions();
 }
 
 function showUpdateMessage(text, { showInstall = false, showProgress = false } = {}) {
@@ -455,7 +485,6 @@ async function handleInstallUpdate() {
   }
 }
 
-// Auto-switch between compact & full mode when user resizes window manually
 window.addEventListener("resize", () => {
   if (programmaticResize) return;
   const h = window.innerHeight;
@@ -513,12 +542,31 @@ el.btnJumpGo.addEventListener("click", () => {
     viewMonth = m;
     el.jumpPanel.classList.add("hidden");
     renderGrid();
+    renderOccasions();
   }
+});
+
+el.topLangSwitch.addEventListener("click", (e) => {
+  const btn = e.target.closest(".lang-pill");
+  if (!btn || btn.dataset.lang === prefs.lang) return;
+  prefs.lang = btn.dataset.lang;
+  savePrefs();
+  applyLanguage();
+  renderAll();
+  syncSettingsUI();
+  updateLiveTrayIcon();
+});
+
+el.btnPinQuick.addEventListener("click", async () => {
+  prefs.windowMode = prefs.windowMode === "top" ? "desktop" : "top";
+  savePrefs();
+  syncSettingsUI();
+  await applyWindowModeToBackend();
 });
 
 el.btnCompactQuick.addEventListener("click", () => setDisplayMode("compact", true));
 el.btnExpandFromCompact.addEventListener("click", () => setDisplayMode("full", true));
-el.dateBanner.addEventListener("dblclick", () => {
+el.compactBanner.addEventListener("dblclick", () => {
   if (prefs.displayMode === "compact") setDisplayMode("full", true);
 });
 
@@ -566,14 +614,6 @@ el.btnCheckUpdateInSettings.addEventListener("click", handleCheckUpdate);
 el.btnInstallUpdate.addEventListener("click", handleInstallUpdate);
 el.btnDismissUpdate.addEventListener("click", () => el.updateBar.classList.add("hidden"));
 
-el.btnHide.addEventListener("click", async () => {
-  if (tauriCore) {
-    try {
-      await tauriCore.invoke("hide_widget");
-    } catch (_) {}
-  }
-});
-
 function scheduleMidnightRefresh() {
   const now = new Date();
   const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
@@ -587,7 +627,7 @@ function scheduleMidnightRefresh() {
 }
 
 async function init() {
-  applyTheme();
+  await applyTheme();
   applyLanguage();
   syncSettingsUI();
   renderAll();
@@ -598,7 +638,7 @@ async function init() {
   if (tauriCore) {
     try {
       const ver = await tauriCore.invoke("get_app_version");
-      el.versionPill.textContent = `v${ver}`;
+      el.versionCaption.textContent = `v${ver}`;
       await applyWindowModeToBackend();
       await setDisplayMode(prefs.displayMode, true);
       if (document.fonts && document.fonts.ready) {

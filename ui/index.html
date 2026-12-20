@@ -7,43 +7,36 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="widget-shell" id="widgetShell">
-    <!-- Top Action Row (hidden in compact mode) -->
-    <header class="top-bar" id="topBar" data-tauri-drag-region>
-      <div class="brand-group" data-tauri-drag-region>
-        <span class="brand-dot"></span>
-        <span class="brand-title" id="brandTitle" data-tauri-drag-region>تقویم نورا</span>
-        <span class="version-pill" id="versionPill" data-tauri-drag-region>v1.0.1</span>
+  <div class="glass-shell" id="widgetShell">
+    <!-- Top Header Row (matching light-fa.jpg) -->
+    <header class="top-header" id="topBar" data-tauri-drag-region>
+      <div class="header-start">
+        <button class="ghost-icon-btn" id="btnSettings" title="تنظیمات" aria-label="Settings">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <circle cx="5" cy="12" r="1.8" />
+            <circle cx="12" cy="12" r="1.8" />
+            <circle cx="19" cy="12" r="1.8" />
+          </svg>
+        </button>
+        <div class="lang-switch" id="topLangSwitch" role="group" aria-label="Language">
+          <button class="lang-pill" data-lang="fa">fa</button>
+          <button class="lang-pill" data-lang="en">EN</button>
+        </div>
       </div>
-      <div class="action-buttons">
-        <button class="icon-btn" id="btnToday" title="امروز">
-          <span id="todayBtnText">امروز</span>
-        </button>
-        <button class="icon-btn" id="btnCompactQuick" title="حالت فشرده (فقط کارت تاریخ)" aria-label="Compact mode">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="4 14 10 14 10 20" />
-            <polyline points="20 10 14 10 14 4" />
-            <line x1="14" y1="10" x2="21" y2="3" />
-            <line x1="3" y1="21" x2="10" y2="14" />
-          </svg>
-        </button>
-        <button class="icon-btn" id="btnSettings" title="تنظیمات" aria-label="Settings">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-          </svg>
-        </button>
-        <button class="icon-btn close-btn" id="btnHide" title="مخفی در نوار وظیفه" aria-label="Hide">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" />
+
+      <div class="header-end" data-tauri-drag-region>
+        <span class="app-title" id="brandTitle" data-tauri-drag-region>تقویم نورا</span>
+        <button class="ghost-icon-btn" id="btnPinQuick" title="حالت پنجره" aria-label="Pin mode">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 17v5" />
+            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
           </svg>
         </button>
       </div>
     </header>
 
-    <!-- Selected Date Banner (Always visible — fills compact mode cleanly!) -->
-    <section class="date-banner" id="dateBanner" data-tauri-drag-region>
+    <!-- Compact Mode Date Banner (shown ONLY in compact mode!) -->
+    <section class="compact-banner" id="compactBanner" data-tauri-drag-region>
       <div class="compact-floating-controls">
         <button class="compact-ctrl-btn" id="btnExpandFromCompact" title="نمایش کامل تقویم" aria-label="Expand">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -54,52 +47,57 @@
           </svg>
         </button>
         <button class="compact-ctrl-btn" id="btnSettingsFromCompact" title="تنظیمات" aria-label="Settings">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+            <circle cx="5" cy="12" r="1.8" />
+            <circle cx="12" cy="12" r="1.8" />
+            <circle cx="19" cy="12" r="1.8" />
           </svg>
         </button>
       </div>
-      <div class="banner-top" data-tauri-drag-region>
-        <span class="weekday-label" id="selectedWeekday" data-tauri-drag-region>یکشنبه</span>
-        <span class="holiday-chip hidden" id="holidayChip" data-tauri-drag-region>تعطیل رسمی</span>
-      </div>
-      <div class="shamsi-main" id="selectedShamsi" data-tauri-drag-region>۲۹ آذر ۱۴۰۵</div>
-      <div class="gregorian-sub" id="selectedGregorian" data-tauri-drag-region>۲۰ دسامبر ۲۰۲۶</div>
+      <div class="compact-weekday" id="compactWeekday" data-tauri-drag-region>یکشنبه</div>
+      <div class="compact-shamsi" id="compactShamsi" data-tauri-drag-region>۲۹ آذر ۱۴۰۵</div>
+      <div class="compact-gregorian" id="compactGregorian" data-tauri-drag-region>۲۰ دسامبر ۲۰۲۶</div>
     </section>
 
-    <!-- Calendar Card -->
-    <main class="calendar-card" id="calendarCard">
+    <!-- Main Calendar Body -->
+    <main class="calendar-body" id="calendarBody">
+      <!-- Centered Month Navigation -->
       <div class="month-nav">
-        <button class="nav-arrow" id="btnPrevMonth" aria-label="Previous month">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="nav-chevron" id="btnPrevMonth" aria-label="Previous month">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="m9 18 6-6-6-6" />
           </svg>
         </button>
         <button class="month-title-btn" id="btnJumpToggle" title="پرش به ماه و سال">
-          <span id="monthYearLabel">آذر ۱۴۰۵</span>
+          <span class="month-title-main" id="monthYearLabel">آذر ۱۴۰۵</span>
+          <span class="month-title-sub" id="gregorianRangeLabel">نوامبر - دسامبر ۲۰۲۶</span>
         </button>
-        <button class="nav-arrow" id="btnNextMonth" aria-label="Next month">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="nav-chevron" id="btnNextMonth" aria-label="Next month">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="m15 18-6-6 6-6" />
           </svg>
         </button>
       </div>
 
+      <!-- Inline Jump-to-Date Picker -->
       <div class="jump-panel hidden" id="jumpPanel">
         <select id="jumpMonth" class="jump-select"></select>
         <input id="jumpYear" class="jump-input" type="number" min="1300" max="1500" />
         <button id="btnJumpGo" class="jump-go-btn">برو</button>
       </div>
 
+      <!-- Weekday Headers -->
       <div class="weekday-row" id="weekdayRow"></div>
+
+      <!-- Month Days Grid -->
       <div class="days-grid" id="daysGrid"></div>
     </main>
 
-    <!-- Occasions Card -->
-    <section class="occasions-card" id="occasionsCard">
-      <div class="occasions-header">
-        <span class="occasions-title" id="occasionsTitle">مناسبت‌های روز</span>
+    <!-- Occasions Section (clean hairline divider, matching light-fa.jpg) -->
+    <section class="occasions-section" id="occasionsSection">
+      <div class="occasions-heading-row">
+        <span class="occasions-heading" id="occasionsTitle">مناسبت‌ها</span>
+        <span class="occasions-sub-badge" id="occasionsScopeBadge">این ماه</span>
       </div>
       <div class="occasions-list" id="occasionsList"></div>
     </section>
@@ -112,17 +110,35 @@
           <div class="update-progress-fill" id="updateProgressFill"></div>
         </div>
       </div>
-      <div class="update-actions" id="updateActions">
+      <div class="update-actions">
         <button class="update-install-btn hidden" id="btnInstallUpdate">نصب آپدیت</button>
         <button class="update-dismiss-btn" id="btnDismissUpdate" aria-label="Close">×</button>
       </div>
     </div>
 
-    <!-- Settings Panel Overlay -->
+    <!-- Footer Bar (matching light-fa.jpg with Solar Amber dot + Today) -->
+    <footer class="bottom-footer" id="bottomFooter">
+      <button class="today-footer-btn" id="btnToday" title="بازگشت به امروز">
+        <span class="amber-dot"></span>
+        <span id="footerTodayText">امروز: یکشنبه ۲۹ آذر ۱۴۰۵</span>
+      </button>
+      <div class="footer-tools">
+        <button class="ghost-icon-btn small" id="btnCompactQuick" title="حالت فشرده (فقط کارت تاریخ)" aria-label="Compact">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 14 10 14 10 20" />
+            <polyline points="20 10 14 10 14 4" />
+            <line x1="14" y1="10" x2="21" y2="3" />
+            <line x1="3" y1="21" x2="10" y2="14" />
+          </svg>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Settings Overlay -->
     <aside class="settings-overlay hidden" id="settingsOverlay">
       <div class="settings-header" data-tauri-drag-region>
         <span class="settings-title" id="settingsTitle" data-tauri-drag-region>تنظیمات</span>
-        <button class="icon-btn" id="btnCloseSettings" aria-label="Close settings">✕</button>
+        <button class="ghost-icon-btn" id="btnCloseSettings" aria-label="Close settings">✕</button>
       </div>
 
       <div class="settings-body">
@@ -169,8 +185,9 @@
           </div>
         </div>
 
-        <div class="setting-group">
+        <div class="setting-group setting-footer-row">
           <button class="primary-action-btn" id="btnCheckUpdateInSettings">بررسی آپدیت خودکار از گیت‌هاب</button>
+          <span class="version-caption" id="versionCaption">v1.0.2</span>
         </div>
       </div>
     </aside>

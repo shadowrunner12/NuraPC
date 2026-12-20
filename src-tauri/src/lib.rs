@@ -8,9 +8,11 @@ use tauri::{
 };
 use tauri_plugin_updater::UpdaterExt;
 
+#[cfg(target_os = "windows")]
+use window_vibrancy::apply_acrylic;
+
 struct AppState {
-    // "desktop" | "top" | "tray"
-    window_mode: Mutex<String>,
+    window_mode: Mutex<String>, // "desktop" | "top" | "tray"
 }
 
 #[derive(Serialize)]
@@ -44,6 +46,22 @@ fn position_near_tray(window: &tauri::WebviewWindow) {
     }
 }
 
+fn apply_glass_backdrop(window: &tauri::WebviewWindow, is_dark: bool) {
+    #[cfg(target_os = "windows")]
+    {
+        let tint = if is_dark {
+            Some((16, 24, 33, 150))
+        } else {
+            Some((245, 249, 252, 205))
+        };
+        let _ = apply_acrylic(window, tint);
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (window, is_dark);
+    }
+}
+
 fn apply_window_mode(window: &tauri::WebviewWindow, mode: &str) {
     match mode {
         "top" => {
@@ -55,7 +73,6 @@ fn apply_window_mode(window: &tauri::WebviewWindow, mode: &str) {
             let _ = window.set_always_on_top(true);
         }
         _ => {
-            // "desktop": stays visible on desktop wallpaper, behind other windows, never hides on blur
             let _ = window.set_always_on_top(false);
             let _ = window.set_always_on_bottom(true);
         }
@@ -85,6 +102,14 @@ fn toggle_window(app: &AppHandle) {
             let _ = window.set_focus();
         }
     }
+}
+
+#[tauri::command]
+fn set_glass_theme(app: AppHandle, is_dark: bool) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("main") {
+        apply_glass_backdrop(&window, is_dark);
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -257,6 +282,7 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 position_near_tray(&window);
                 apply_window_mode(&window, "desktop");
+                apply_glass_backdrop(&window, true);
                 let win_clone = window.clone();
                 let app_handle = app.handle().clone();
                 window.on_window_event(move |event| match event {
@@ -282,6 +308,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            set_glass_theme,
             set_window_mode,
             set_window_size,
             update_tray_icon,
