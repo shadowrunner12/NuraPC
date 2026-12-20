@@ -1,6 +1,6 @@
 [package]
 name = "nura-calendar-win11"
-version = "1.0.3"
+version = "1.0.4"
 description = "Lightweight Persian (Jalali) Calendar widget for Windows 11 inspired by Nura Calendar"
 authors = ["Nura Calendar Desktop"]
 edition = "2021"
