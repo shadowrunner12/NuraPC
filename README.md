@@ -11,7 +11,9 @@ Tauri v2 • Rust • رابط سبک بدون فریم‌ورک سنگین
 [![Platform](https://img.shields.io/badge/Windows-11-0078D4?logo=windows11&logoColor=white)](#)
 [![Offline](https://img.shields.io/badge/100%25-Offline-0A6D94)](#)
 [![Release](https://img.shields.io/github/v/release/shadowrunner12/NuraPC?color=0A6D94)](https://github.com/shadowrunner12/NuraPC/releases)
+
 [![Build & Release Nura Calendar (Windows)](https://github.com/shadowrunner12/NuraPC/actions/workflows/release.yml/badge.svg)](https://github.com/shadowrunner12/NuraPC/actions/workflows/release.yml)
+
 🇮🇷 فارسی &nbsp;|&nbsp; [🇬🇧 English](README.en.md)
 
 </div>
