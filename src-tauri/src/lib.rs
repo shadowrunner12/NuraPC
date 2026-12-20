@@ -1,14 +1,16 @@
 use serde::Serialize;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use tauri::{
+    image::Image,
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, Manager, PhysicalPosition, State, WindowEvent,
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Size, State, WindowEvent,
 };
 use tauri_plugin_updater::UpdaterExt;
 
 struct AppState {
-    pinned: AtomicBool,
+    // "desktop" | "top" | "tray"
+    window_mode: Mutex<String>,
 }
 
 #[derive(Serialize)]
@@ -42,28 +44,92 @@ fn position_near_tray(window: &tauri::WebviewWindow) {
     }
 }
 
+fn apply_window_mode(window: &tauri::WebviewWindow, mode: &str) {
+    match mode {
+        "top" => {
+            let _ = window.set_always_on_bottom(false);
+            let _ = window.set_always_on_top(true);
+        }
+        "tray" => {
+            let _ = window.set_always_on_bottom(false);
+            let _ = window.set_always_on_top(true);
+        }
+        _ => {
+            // "desktop": stays visible on desktop wallpaper, behind other windows, never hides on blur
+            let _ = window.set_always_on_top(false);
+            let _ = window.set_always_on_bottom(true);
+        }
+    }
+}
+
 fn toggle_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
+        let mode = app
+            .state::<AppState>()
+            .window_mode
+            .lock()
+            .map(|m| m.clone())
+            .unwrap_or_else(|_| "desktop".into());
+
         let is_visible = window.is_visible().unwrap_or(false);
-        if is_visible {
+        if is_visible && mode == "tray" {
             let _ = window.hide();
+        } else if is_visible {
+            let _ = window.set_focus();
         } else {
-            position_near_tray(&window);
+            if mode == "tray" {
+                position_near_tray(&window);
+            }
             let _ = window.show();
+            apply_window_mode(&window, &mode);
             let _ = window.set_focus();
         }
     }
 }
 
 #[tauri::command]
-fn set_pinned(app: AppHandle, state: State<'_, AppState>, pinned: bool) -> Result<bool, String> {
-    state.pinned.store(pinned, Ordering::Relaxed);
+fn set_window_mode(app: AppHandle, state: State<'_, AppState>, mode: String) -> Result<String, String> {
+    let normalized = match mode.as_str() {
+        "top" => "top".to_string(),
+        "tray" => "tray".to_string(),
+        _ => "desktop".to_string(),
+    };
+    if let Ok(mut guard) = state.window_mode.lock() {
+        *guard = normalized.clone();
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        apply_window_mode(&window, &normalized);
+    }
+    Ok(normalized)
+}
+
+#[tauri::command]
+fn set_window_size(app: AppHandle, width: f64, height: f64) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("main") {
         window
-            .set_always_on_top(pinned)
+            .set_size(Size::Logical(LogicalSize::new(width, height)))
             .map_err(|e| e.to_string())?;
     }
-    Ok(pinned)
+    Ok(())
+}
+
+#[tauri::command]
+fn update_tray_icon(
+    app: AppHandle,
+    rgba: Vec<u8>,
+    width: u32,
+    height: u32,
+    tooltip: String,
+) -> Result<(), String> {
+    if let Some(tray) = app.tray_by_id("nura-tray") {
+        let expected_len = (width as usize).saturating_mul(height as usize).saturating_mul(4);
+        if rgba.len() == expected_len && width > 0 && height > 0 {
+            let img = Image::new_owned(rgba, width, height);
+            tray.set_icon(Some(img)).map_err(|e| e.to_string())?;
+        }
+        let _ = tray.set_tooltip(Some(&tooltip));
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -141,15 +207,16 @@ async fn install_update(app: AppHandle) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .manage(AppState {
-            pinned: AtomicBool::new(false),
+            window_mode: Mutex::new("desktop".to_string()),
         })
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let show_i = MenuItem::with_id(app, "toggle", "نمایش / مخفی کردن تقویم", true, None::<&str>)?;
+            let settings_i = MenuItem::with_id(app, "settings", "تنظیمات", true, None::<&str>)?;
             let update_i = MenuItem::with_id(app, "check_update", "بررسی آپدیت", true, None::<&str>)?;
             let quit_i = MenuItem::with_id(app, "quit", "خروج", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show_i, &update_i, &quit_i])?;
+            let menu = Menu::with_items(app, &[&show_i, &settings_i, &update_i, &quit_i])?;
 
             let _tray = TrayIconBuilder::with_id("nura-tray")
                 .icon(app.default_window_icon().unwrap().clone())
@@ -158,9 +225,15 @@ pub fn run() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "toggle" => toggle_window(app),
+                    "settings" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                            let _ = window.emit("open-settings", ());
+                        }
+                    }
                     "check_update" => {
                         if let Some(window) = app.get_webview_window("main") {
-                            position_near_tray(&window);
                             let _ = window.show();
                             let _ = window.set_focus();
                             let _ = window.emit("trigger-update-check", ());
@@ -183,12 +256,18 @@ pub fn run() {
 
             if let Some(window) = app.get_webview_window("main") {
                 position_near_tray(&window);
+                apply_window_mode(&window, "desktop");
                 let win_clone = window.clone();
                 let app_handle = app.handle().clone();
                 window.on_window_event(move |event| match event {
                     WindowEvent::Focused(false) => {
-                        let pinned = app_handle.state::<AppState>().pinned.load(Ordering::Relaxed);
-                        if !pinned {
+                        let mode = app_handle
+                            .state::<AppState>()
+                            .window_mode
+                            .lock()
+                            .map(|m| m.clone())
+                            .unwrap_or_else(|_| "desktop".into());
+                        if mode == "tray" {
                             let _ = win_clone.hide();
                         }
                     }
@@ -203,7 +282,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            set_pinned,
+            set_window_mode,
+            set_window_size,
+            update_tray_icon,
             hide_widget,
             get_app_version,
             check_for_update,

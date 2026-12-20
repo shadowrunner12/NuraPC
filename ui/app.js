@@ -18,17 +18,35 @@ import { getOccasionsForDate, isOfficialHoliday } from "./occasions.js";
 const tauriCore = window.__TAURI__?.core;
 const tauriEvent = window.__TAURI__?.event;
 
-const PREFS_KEY = "nura_win11_prefs_v1";
+const PREFS_KEY = "nura_win11_prefs_v2";
+const COMPACT_HEIGHT_THRESHOLD = 270;
+const COMPACT_SIZE = { width: 300, height: 118 };
+const DEFAULT_FULL_SIZE = { width: 360, height: 540 };
 
 function loadPrefs() {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        lang: parsed.lang || "fa",
+        theme: parsed.theme || "system",
+        windowMode: parsed.windowMode || "desktop", // "desktop" | "top" | "tray"
+        displayMode: parsed.displayMode || "full", // "full" | "compact"
+        fullSize: parsed.fullSize || { ...DEFAULT_FULL_SIZE },
+      };
+    }
   } catch (_) {}
-  return { lang: "fa", theme: "system", pinned: false };
+  return {
+    lang: "fa",
+    theme: "system",
+    windowMode: "desktop",
+    displayMode: "full",
+    fullSize: { ...DEFAULT_FULL_SIZE },
+  };
 }
 
-function savePrefs(prefs) {
+function savePrefs() {
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
   } catch (_) {}
@@ -44,17 +62,19 @@ let today = getTodayJalali();
 let viewYear = today.jy;
 let viewMonth = today.jm;
 let selected = { ...today };
+let programmaticResize = false;
 
 const el = {
   brandTitle: document.getElementById("brandTitle"),
   versionPill: document.getElementById("versionPill"),
   btnToday: document.getElementById("btnToday"),
   todayBtnText: document.getElementById("todayBtnText"),
-  btnPin: document.getElementById("btnPin"),
-  btnTheme: document.getElementById("btnTheme"),
-  btnLang: document.getElementById("btnLang"),
-  btnUpdate: document.getElementById("btnUpdate"),
+  btnCompactQuick: document.getElementById("btnCompactQuick"),
+  btnSettings: document.getElementById("btnSettings"),
   btnHide: document.getElementById("btnHide"),
+  dateBanner: document.getElementById("dateBanner"),
+  btnExpandFromCompact: document.getElementById("btnExpandFromCompact"),
+  btnSettingsFromCompact: document.getElementById("btnSettingsFromCompact"),
   selectedWeekday: document.getElementById("selectedWeekday"),
   holidayChip: document.getElementById("holidayChip"),
   selectedShamsi: document.getElementById("selectedShamsi"),
@@ -77,6 +97,29 @@ const el = {
   updateProgressFill: document.getElementById("updateProgressFill"),
   btnInstallUpdate: document.getElementById("btnInstallUpdate"),
   btnDismissUpdate: document.getElementById("btnDismissUpdate"),
+  settingsOverlay: document.getElementById("settingsOverlay"),
+  settingsTitle: document.getElementById("settingsTitle"),
+  btnCloseSettings: document.getElementById("btnCloseSettings"),
+  lblDisplayMode: document.getElementById("lblDisplayMode"),
+  optFull: document.getElementById("optFull"),
+  optCompact: document.getElementById("optCompact"),
+  lblWindowMode: document.getElementById("lblWindowMode"),
+  optModeDesktopTitle: document.getElementById("optModeDesktopTitle"),
+  optModeDesktopDesc: document.getElementById("optModeDesktopDesc"),
+  optModeTopTitle: document.getElementById("optModeTopTitle"),
+  optModeTopDesc: document.getElementById("optModeTopDesc"),
+  optModeTrayTitle: document.getElementById("optModeTrayTitle"),
+  optModeTrayDesc: document.getElementById("optModeTrayDesc"),
+  lblTheme: document.getElementById("lblTheme"),
+  optThemeSystem: document.getElementById("optThemeSystem"),
+  optThemeLight: document.getElementById("optThemeLight"),
+  optThemeDark: document.getElementById("optThemeDark"),
+  lblLang: document.getElementById("lblLang"),
+  btnCheckUpdateInSettings: document.getElementById("btnCheckUpdateInSettings"),
+  segDisplayMode: document.getElementById("segDisplayMode"),
+  radioWindowMode: document.getElementById("radioWindowMode"),
+  segTheme: document.getElementById("segTheme"),
+  segLang: document.getElementById("segLang"),
 };
 
 function fmtNum(n) {
@@ -95,11 +138,135 @@ function applyLanguage() {
   document.documentElement.dir = isFa ? "rtl" : "ltr";
   el.brandTitle.textContent = isFa ? "تقویم نورا" : "Nura Calendar";
   el.todayBtnText.textContent = isFa ? "امروز" : "Today";
-  el.btnLang.textContent = isFa ? "EN" : "فا";
   el.occasionsTitle.textContent = isFa ? "مناسبت‌های روز" : "Day Occasions";
   el.btnJumpGo.textContent = isFa ? "برو" : "Go";
   el.btnInstallUpdate.textContent = isFa ? "نصب آپدیت" : "Install";
+  el.settingsTitle.textContent = isFa ? "تنظیمات" : "Settings";
+  el.lblDisplayMode.textContent = isFa ? "حالت نمایش ویجت" : "Widget Display Mode";
+  el.optFull.textContent = isFa ? "کامل" : "Full";
+  el.optCompact.textContent = isFa ? "فشرده (فقط تاریخ)" : "Compact (Date Only)";
+  el.lblWindowMode.textContent = isFa ? "رفتار پنجره در ویندوز" : "Window Behavior";
+  el.optModeDesktopTitle.textContent = isFa ? "ماندن روی پس‌زمینه دسکتاپ" : "Stay on Desktop Background";
+  el.optModeDesktopDesc.textContent = isFa ? "با کلیک روی پنجره‌های دیگر مخفی نمی‌شود" : "Stays behind windows and never minimizes on blur";
+  el.optModeTopTitle.textContent = isFa ? "شناور روی همه پنجره‌ها" : "Always on Top";
+  el.optModeTopDesc.textContent = isFa ? "همیشه بالای برنامه‌های دیگر باقی می‌ماند" : "Floats above all other windows";
+  el.optModeTrayTitle.textContent = isFa ? "پنل نوار وظیفه (مخفی خودکار)" : "Taskbar Tray Flyout";
+  el.optModeTrayDesc.textContent = isFa ? "با کلیک بیرون از تقویم در کنار ساعت مخفی می‌شود" : "Auto-hides to system tray when clicking outside";
+  el.lblTheme.textContent = isFa ? "پوسته (تم)" : "Theme";
+  el.optThemeSystem.textContent = isFa ? "سیستم" : "System";
+  el.optThemeLight.textContent = isFa ? "روشن" : "Light";
+  el.optThemeDark.textContent = isFa ? "تیره" : "Dark";
+  el.lblLang.textContent = isFa ? "زبان" : "Language";
+  el.btnCheckUpdateInSettings.textContent = isFa ? "بررسی آپدیت خودکار از گیت‌هاب" : "Check for GitHub Updates";
   populateJumpMonths();
+}
+
+function syncSettingsUI() {
+  el.segDisplayMode.querySelectorAll(".seg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.value === prefs.displayMode);
+  });
+  el.radioWindowMode.querySelectorAll(".mode-card").forEach((b) => {
+    b.classList.toggle("active", b.dataset.value === prefs.windowMode);
+  });
+  el.segTheme.querySelectorAll(".seg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.value === prefs.theme);
+  });
+  el.segLang.querySelectorAll(".seg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.value === prefs.lang);
+  });
+}
+
+async function applyWindowModeToBackend() {
+  if (!tauriCore) return;
+  try {
+    await tauriCore.invoke("set_window_mode", { mode: prefs.windowMode });
+  } catch (_) {}
+}
+
+async function setDisplayMode(mode, resizeWindow = true) {
+  prefs.displayMode = mode;
+  document.body.classList.toggle("compact-mode", mode === "compact");
+  savePrefs();
+  syncSettingsUI();
+
+  if (resizeWindow && tauriCore) {
+    programmaticResize = true;
+    const target = mode === "compact" ? COMPACT_SIZE : prefs.fullSize || DEFAULT_FULL_SIZE;
+    try {
+      await tauriCore.invoke("set_window_size", { width: target.width, height: target.height });
+    } catch (_) {}
+    setTimeout(() => {
+      programmaticResize = false;
+    }, 250);
+  }
+}
+
+async function openSettings() {
+  if (prefs.displayMode === "compact") {
+    await setDisplayMode("full", true);
+  }
+  syncSettingsUI();
+  el.settingsOverlay.classList.remove("hidden");
+}
+
+function closeSettings() {
+  el.settingsOverlay.classList.add("hidden");
+}
+
+// Render crisp 32x32 day-number badge for Windows System Tray
+async function updateLiveTrayIcon() {
+  if (!tauriCore) return;
+  try {
+    const size = 32;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // Persian Azure rounded badge
+    ctx.clearRect(0, 0, size, size);
+    const r = 7;
+    ctx.fillStyle = "#0A6D94";
+    ctx.beginPath();
+    ctx.moveTo(r, 1);
+    ctx.lineTo(size - r, 1);
+    ctx.quadraticCurveTo(size - 1, 1, size - 1, r);
+    ctx.lineTo(size - 1, size - r);
+    ctx.quadraticCurveTo(size - 1, size - 1, size - r, size - 1);
+    ctx.lineTo(r, size - 1);
+    ctx.quadraticCurveTo(1, size - 1, 1, size - r);
+    ctx.lineTo(1, r);
+    ctx.quadraticCurveTo(1, 1, r, 1);
+    ctx.closePath();
+    ctx.fill();
+
+    // Solar Amber top accent line
+    ctx.fillStyle = "#F59E0B";
+    ctx.fillRect(6, 3, size - 12, 3);
+
+    // Day number text
+    const dayStr = fmtNum(today.jd);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "700 17px Vazirmatn, Segoe UI, Tahoma, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(dayStr, size / 2, size / 2 + 2.5);
+
+    const imgData = ctx.getImageData(0, 0, size, size).data;
+    const isFa = prefs.lang === "fa";
+    const wIdx = jalaliWeekdayIndex(today.jy, today.jm, today.jd);
+    const weekday = isFa ? FA_WEEKDAYS_FULL[wIdx] : EN_WEEKDAYS_FULL[wIdx];
+    const monthName = isFa ? FA_MONTHS[today.jm - 1] : EN_MONTHS[today.jm - 1];
+    const tooltip = `${weekday}، ${fmtNum(today.jd)} ${monthName} ${fmtNum(today.jy)}`;
+
+    await tauriCore.invoke("update_tray_icon", {
+      rgba: Array.from(imgData),
+      width: size,
+      height: size,
+      tooltip,
+    });
+  } catch (_) {}
 }
 
 function populateJumpMonths() {
@@ -249,6 +416,10 @@ function showUpdateMessage(text, { showInstall = false, showProgress = false } =
 
 async function handleCheckUpdate() {
   const isFa = prefs.lang === "fa";
+  closeSettings();
+  if (prefs.displayMode === "compact") {
+    await setDisplayMode("full", true);
+  }
   if (!tauriCore) {
     showUpdateMessage(isFa ? "بررسی آپدیت فقط در نسخه دسکتاپ فعال است." : "Updater works in desktop app only.");
     return;
@@ -283,6 +454,29 @@ async function handleInstallUpdate() {
     showUpdateMessage(isFa ? `خطا در نصب آپدیت: ${err}` : `Install failed: ${err}`);
   }
 }
+
+// Auto-switch between compact & full mode when user resizes window manually
+window.addEventListener("resize", () => {
+  if (programmaticResize) return;
+  const h = window.innerHeight;
+  const w = window.innerWidth;
+  const shouldBeCompact = h < COMPACT_HEIGHT_THRESHOLD;
+  if (shouldBeCompact && prefs.displayMode !== "compact") {
+    prefs.displayMode = "compact";
+    document.body.classList.add("compact-mode");
+    el.settingsOverlay.classList.add("hidden");
+    savePrefs();
+    syncSettingsUI();
+  } else if (!shouldBeCompact) {
+    if (prefs.displayMode !== "full") {
+      prefs.displayMode = "full";
+      document.body.classList.remove("compact-mode");
+    }
+    prefs.fullSize = { width: Math.max(320, w), height: Math.max(460, h) };
+    savePrefs();
+    syncSettingsUI();
+  }
+});
 
 // Event Listeners
 el.btnPrevMonth.addEventListener("click", () => shiftMonth(-1));
@@ -322,30 +516,55 @@ el.btnJumpGo.addEventListener("click", () => {
   }
 });
 
-el.btnTheme.addEventListener("click", () => {
-  const order = ["system", "light", "dark"];
-  prefs.theme = order[(order.indexOf(prefs.theme) + 1) % order.length];
-  savePrefs(prefs);
-  applyTheme();
+el.btnCompactQuick.addEventListener("click", () => setDisplayMode("compact", true));
+el.btnExpandFromCompact.addEventListener("click", () => setDisplayMode("full", true));
+el.dateBanner.addEventListener("dblclick", () => {
+  if (prefs.displayMode === "compact") setDisplayMode("full", true);
 });
 
-el.btnLang.addEventListener("click", () => {
-  prefs.lang = prefs.lang === "fa" ? "en" : "fa";
-  savePrefs(prefs);
+el.btnSettings.addEventListener("click", openSettings);
+el.btnSettingsFromCompact.addEventListener("click", openSettings);
+el.btnCloseSettings.addEventListener("click", closeSettings);
+
+el.segDisplayMode.addEventListener("click", (e) => {
+  const btn = e.target.closest(".seg-btn");
+  if (!btn) return;
+  closeSettings();
+  setDisplayMode(btn.dataset.value, true);
+});
+
+el.radioWindowMode.addEventListener("click", async (e) => {
+  const btn = e.target.closest(".mode-card");
+  if (!btn) return;
+  prefs.windowMode = btn.dataset.value;
+  savePrefs();
+  syncSettingsUI();
+  await applyWindowModeToBackend();
+});
+
+el.segTheme.addEventListener("click", (e) => {
+  const btn = e.target.closest(".seg-btn");
+  if (!btn) return;
+  prefs.theme = btn.dataset.value;
+  savePrefs();
+  applyTheme();
+  syncSettingsUI();
+});
+
+el.segLang.addEventListener("click", (e) => {
+  const btn = e.target.closest(".seg-btn");
+  if (!btn) return;
+  prefs.lang = btn.dataset.value;
+  savePrefs();
   applyLanguage();
   renderAll();
+  syncSettingsUI();
+  updateLiveTrayIcon();
 });
 
-el.btnPin.addEventListener("click", async () => {
-  prefs.pinned = !prefs.pinned;
-  savePrefs(prefs);
-  el.btnPin.classList.toggle("active", prefs.pinned);
-  if (tauriCore) {
-    try {
-      await tauriCore.invoke("set_pinned", { pinned: prefs.pinned });
-    } catch (_) {}
-  }
-});
+el.btnCheckUpdateInSettings.addEventListener("click", handleCheckUpdate);
+el.btnInstallUpdate.addEventListener("click", handleInstallUpdate);
+el.btnDismissUpdate.addEventListener("click", () => el.updateBar.classList.add("hidden"));
 
 el.btnHide.addEventListener("click", async () => {
   if (tauriCore) {
@@ -355,11 +574,6 @@ el.btnHide.addEventListener("click", async () => {
   }
 });
 
-el.btnUpdate.addEventListener("click", handleCheckUpdate);
-el.btnInstallUpdate.addEventListener("click", handleInstallUpdate);
-el.btnDismissUpdate.addEventListener("click", () => el.updateBar.classList.add("hidden"));
-
-// Schedule single midnight refresh (zero polling!)
 function scheduleMidnightRefresh() {
   const now = new Date();
   const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
@@ -367,15 +581,15 @@ function scheduleMidnightRefresh() {
   setTimeout(() => {
     today = getTodayJalali();
     renderAll();
+    updateLiveTrayIcon();
     scheduleMidnightRefresh();
   }, ms);
 }
 
-// Init
 async function init() {
   applyTheme();
   applyLanguage();
-  el.btnPin.classList.toggle("active", prefs.pinned);
+  syncSettingsUI();
   renderAll();
   scheduleMidnightRefresh();
 
@@ -385,14 +599,19 @@ async function init() {
     try {
       const ver = await tauriCore.invoke("get_app_version");
       el.versionPill.textContent = `v${ver}`;
-      if (prefs.pinned) {
-        await tauriCore.invoke("set_pinned", { pinned: true });
+      await applyWindowModeToBackend();
+      await setDisplayMode(prefs.displayMode, true);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(updateLiveTrayIcon);
+      } else {
+        updateLiveTrayIcon();
       }
     } catch (_) {}
   }
 
   if (tauriEvent) {
     tauriEvent.listen("trigger-update-check", handleCheckUpdate);
+    tauriEvent.listen("open-settings", openSettings);
     tauriEvent.listen("update-progress", (event) => {
       const pct = event.payload?.percent;
       if (typeof pct === "number") {
