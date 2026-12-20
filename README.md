@@ -1,42 +1,93 @@
-# تقویم نورا برای ویندوز ۱۱ (Nura Calendar Win11 Widget)
+<div align="center">
 
-ویجت تقویم شمسی سبک، آفلاین و بدون یادآور/همگام‌سازی برای ویندوز ۱۱، ساخته‌شده با `Tauri v2` و طراحی‌شده با پالت رنگی **Persian Azure & Solar Amber** تقویم نورا.
+# 🗓️ تقویم نورا برای ویندوز ۱۱ | Nura Calendar Win11
 
-## ویژگی‌ها
-- مصرف رم بسیار پایین (رابط کاربری بدون فریم‌ورک سنگین + مخفی شدن هوشمند در `System Tray`).
-- پالت رنگی دقیق تقویم نورا در دو حالت روشن و تاریک + دوزبانه (فارسی/انگلیسی).
-- داده‌های تعطیلات رسمی سال ۱۴۰۵ و ۱۴۰۶ استخراج‌شده از تقویم نورا (مؤسسه ژئوفیزیک دانشگاه تهران).
-- امکان پین کردن روی دسکتاپ (`Always on Top`) و پرش سریع به ماه و سال دلخواه.
-- سیستم آپدیت خودکار از طریق `GitHub Releases` (`tauri-plugin-updater`).
-- ورک‌فلوی آماده `GitHub Actions` با منیجر ورژن خودکار (`patch` / `minor` / `major` / `custom`).
+**ویجت تقویم شمسی؛ سبک، آفلاین و زیبا برای دسکتاپ ویندوز ۱۱**
 
-## راه‌اندازی اولیه روی گیت‌هاب (فقط یک بار)
+Tauri v2 • Rust • رابط سبک بدون فریم‌ورک سنگین
 
-### ۱. تنظیم آدرس مخزن برای آپدیت خودکار
-در فایل `src-tauri/tauri.conf.json` مقدار `endpoints` را با نام کاربری و نام مخزن گیت‌هاب خود جایگزین کنید:
+[![Tauri](https://img.shields.io/badge/Tauri-v2-FFC131?logo=tauri&logoColor=white)](#)
+[![Rust](https://img.shields.io/badge/Rust-2021-DEA584?logo=rust&logoColor=white)](#)
+[![Platform](https://img.shields.io/badge/Windows-11-0078D4?logo=windows11&logoColor=white)](#)
+[![Offline](https://img.shields.io/badge/100%25-Offline-0A6D94)](#)
+[![Release](https://img.shields.io/github/v/release/shadowrunner12/NuraPC?color=0A6D94)](https://github.com/shadowrunner12/NuraPC/releases)
+
+🇮🇷 فارسی &nbsp;|&nbsp; [🇬🇧 English](README.en.md)
+
+</div>
+
+---
+
+## 📸 تصاویر برنامه
+
+<div align="center">
+<img src="docs/screenshots/light-fa.jpg" width="40%" alt="حالت روشن فارسی" />
+<img src="docs/screenshots/dark-en.jpg" width="40%" alt="حالت تاریک انگلیسی" />
+
+<sub>حالت روشن (فارسی) • حالت تاریک (انگلیسی)</sub>
+</div>
+
+> تصاویر بالا نمونهٔ طراحی (Mockup) هستند و ممکن است با ظاهر دقیق برنامه تفاوت داشته باشند.
+
+<div dir="rtl">
+
+## ✨ ویژگی‌ها
+
+| | |
+|---|---|
+| 🪶 **بسیار سبک** | مصرف رم پایین با رابط بدون فریم‌ورک سنگین و مخفی‌شدن هوشمند در `System Tray` |
+| 🎨 **پالت نورا** | رنگ‌های **Persian Azure & Solar Amber** در دو حالت روشن و تاریک |
+| 🌍 **دوزبانه** | فارسی و انگلیسی |
+| 🏛️ **تعطیلات رسمی ۱۴۰۵ و ۱۴۰۶** | داده‌های تقویم نورا، برگرفته از مؤسسه ژئوفیزیک دانشگاه تهران |
+| 📌 **پین روی دسکتاپ** | حالت `Always on Top` و پرش سریع به ماه و سال دلخواه |
+| 🔄 **به‌روزرسانی خودکار** | از طریق `GitHub Releases` و `tauri-plugin-updater` |
+| 🤖 **انتشار خودکار** | ورک‌فلوی GitHub Actions با مدیریت نسخه (`patch` / `minor` / `major` / `custom`) |
+
+> این نسخه عمداً بدون یادآور و همگام‌سازی است تا سبک بماند.
+
+## 🚀 راه‌اندازی اولیه روی گیت‌هاب (فقط یک‌بار)
+
+### ۱. آدرس مخزن برای آپدیت خودکار
+در `src-tauri/tauri.conf.json` مقدار `endpoints` را تنظیم کنید:
 ```json
 "endpoints": [
   "https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/releases/latest/download/latest.json"
 ]
 ```
 
-### ۲. ساخت کلید امضای آپدیت خودکار (Tauri Updater Keypair)
-روی سیستم خود (یا در ترمینال) یک بار دستور زیر را اجرا کنید:
+### ۲. ساخت کلید امضای آپدیت
 ```bash
 npm install
 npx tauri signer generate -w ~/.tauri/nura.key
 ```
-- محتوای فایل عمومی (`nura.key.pub`) را در فایل `src-tauri/tauri.conf.json` جایگزین `REPLACE_WITH_YOUR_TAURI_PUBLIC_KEY` کنید.
-- در مخزن گیت‌هاب خود به مسیر `Settings -> Secrets and variables -> Actions` بروید و دو کلید زیر را اضافه کنید:
-  - `TAURI_SIGNING_PRIVATE_KEY`: کل محتوای فایل `nura.key`
-  - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: رمزی که هنگام ساخت کلید وارد کردید (اگر رمز نگذاشتید خالی بگذارید).
+- محتوای `nura.key.pub` را در `tauri.conf.json` به‌جای `REPLACE_WITH_YOUR_TAURI_PUBLIC_KEY` بگذارید.
+- در **Settings → Secrets and variables → Actions** این دو Secret را بسازید:
+  - `TAURI_SIGNING_PRIVATE_KEY`: کل محتوای `nura.key`
+  - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: رمز کلید (در صورت نداشتن، خالی)
 
-### ۳. فعال‌سازی مجوز نوشتن برای GitHub Actions
-در مخزن گیت‌هاب به مسیر `Settings -> Actions -> General -> Workflow permissions` بروید و گزینه **Read and write permissions** را فعال و ذخیره کنید.
+### ۳. مجوز نوشتن برای Actions
+در **Settings → Actions → General → Workflow permissions** گزینهٔ **Read and write permissions** را فعال کنید.
 
-## نحوه بیلد و رلیز خودکار پس از ویرایش فایل‌ها
-هر زمان فایل‌ها را روی گیت‌هاب (یا سیستم خود) تغییر دادید و پوش کردید:
-1. وارد تب **Actions** در گیت‌هاب شوید.
-2. ورک‌فلوی **Build & Release Nura Calendar (Windows)** را انتخاب کنید.
-3. روی **Run workflow** کلیک کنید، نوع افزایش نسخه (`patch`، `minor`، `major` یا نسخه دلخواه) را انتخاب کنید و اجرا بزنید.
-4. گیت‌هاب به‌صورت خودکار نسخه را در `package.json`، `tauri.conf.json` و `Cargo.toml` آپدیت می‌کند، تگ می‌زند، فایل نصبی ویندوز (`.exe` و `.msi`) و فایل `latest.json` را می‌سازد و در بخش **Releases** منتشر می‌کند.
+## 📦 ساخت و انتشار نسخهٔ جدید
+
+1. به تب **Actions** بروید.
+2. ورک‌فلوی **Build & Release Nura Calendar (Windows)** را انتخاب و **Run workflow** را بزنید.
+3. نوع افزایش نسخه را انتخاب کنید.
+4. نسخه در `package.json`، `tauri.conf.json` و `Cargo.toml` به‌روز می‌شود، تگ زده می‌شود و فایل‌های `.exe`، `.msi` و `latest.json` در **Releases** منتشر می‌شوند.
+
+## 💻 اجرای محلی
+
+```bash
+npm install
+npm run dev      # اجرای توسعه
+npm run build    # ساخت نصب‌کننده
+```
+پیش‌نیاز: Node.js، Rust و [پیش‌نیازهای Tauri v2](https://v2.tauri.app/start/prerequisites/)
+
+</div>
+
+<div align="center">
+
+⭐ اگر پروژه برایتان مفید بود، ستاره بدهید!
+
+</div>
