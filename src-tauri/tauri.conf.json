@@ -49,9 +49,9 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "REPLACE_WITH_YOUR_TAURI_PUBLIC_KEY",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk4RUY2OTM3M0ZGM0M0REEKUldUYXhQTS9OMm52bUVyaU9uL1VIYnR6TmdCYW1YTllHdk9CL2M1LzRQclA2NEU2SEU1aGVENEgK",
       "endpoints": [
-        "https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/releases/latest/download/latest.json"
+        "https://github.com/shadowrunner12/NuraPC/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"
