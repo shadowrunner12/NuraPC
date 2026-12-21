@@ -1,6 +1,6 @@
 [package]
 name = "nura-calendar-win11"
-version = "1.0.4"
+version = "1.0.5"
 description = "Lightweight Persian (Jalali) Calendar widget for Windows 11 inspired by Nura Calendar"
 authors = ["Nura Calendar Desktop"]
 edition = "2021"
@@ -16,6 +16,7 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+tauri-plugin-autostart = "2"
 window-vibrancy = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

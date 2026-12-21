@@ -6,6 +6,7 @@ use tauri::{
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Size, State, WindowEvent,
 };
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_updater::UpdaterExt;
 
 #[cfg(target_os = "windows")]
@@ -102,6 +103,22 @@ fn toggle_window(app: &AppHandle) {
             let _ = window.set_focus();
         }
     }
+}
+
+#[tauri::command]
+fn get_autostart(app: AppHandle) -> Result<bool, String> {
+    app.autolaunch().is_enabled().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn set_autostart(app: AppHandle, enabled: bool) -> Result<bool, String> {
+    let manager = app.autolaunch();
+    if enabled {
+        manager.enable().map_err(|e| e.to_string())?;
+    } else {
+        manager.disable().map_err(|e| e.to_string())?;
+    }
+    manager.is_enabled().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -230,13 +247,19 @@ async fn install_update(app: AppHandle) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let started_minimized = std::env::args().any(|arg| arg == "--minimized");
+
     tauri::Builder::default()
         .manage(AppState {
             window_mode: Mutex::new("desktop".to_string()),
         })
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .setup(|app| {
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            Some(vec!["--minimized"]),
+        ))
+        .setup(move |app| {
             let show_i = MenuItem::with_id(app, "toggle", "نمایش / مخفی کردن تقویم", true, None::<&str>)?;
             let settings_i = MenuItem::with_id(app, "settings", "تنظیمات", true, None::<&str>)?;
             let update_i = MenuItem::with_id(app, "check_update", "بررسی آپدیت", true, None::<&str>)?;
@@ -283,6 +306,10 @@ pub fn run() {
                 position_near_tray(&window);
                 apply_window_mode(&window, "desktop");
                 apply_glass_backdrop(&window, true);
+                if !started_minimized {
+                    let _ = window.show();
+                }
+
                 let win_clone = window.clone();
                 let app_handle = app.handle().clone();
                 window.on_window_event(move |event| match event {
@@ -308,6 +335,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            get_autostart,
+            set_autostart,
             set_glass_theme,
             set_window_mode,
             set_window_size,

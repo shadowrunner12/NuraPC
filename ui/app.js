@@ -34,6 +34,7 @@ function loadPrefs() {
         windowMode: parsed.windowMode || "desktop",
         displayMode: parsed.displayMode || "full",
         fullSize: parsed.fullSize || { ...DEFAULT_FULL_SIZE },
+        autostartInitialized: Boolean(parsed.autostartInitialized),
       };
     }
   } catch (_) {}
@@ -43,6 +44,7 @@ function loadPrefs() {
     windowMode: "desktop",
     displayMode: "full",
     fullSize: { ...DEFAULT_FULL_SIZE },
+    autostartInitialized: false,
   };
 }
 
@@ -122,6 +124,9 @@ const el = {
   radioWindowMode: document.getElementById("radioWindowMode"),
   segTheme: document.getElementById("segTheme"),
   segLang: document.getElementById("segLang"),
+  lblAutostartTitle: document.getElementById("lblAutostartTitle"),
+  lblAutostartDesc: document.getElementById("lblAutostartDesc"),
+  chkAutostart: document.getElementById("chkAutostart"),
 };
 
 function fmtNum(n) {
@@ -164,6 +169,8 @@ function applyLanguage() {
   el.optThemeDark.textContent = isFa ? "تیره" : "Dark";
   el.lblLang.textContent = isFa ? "زبان" : "Language";
   el.btnCheckUpdateInSettings.textContent = isFa ? "بررسی آپدیت خودکار از گیت‌هاب" : "Check for GitHub Updates";
+  el.lblAutostartTitle.textContent = isFa ? "اجرای خودکار با ویندوز" : "Start with Windows";
+  el.lblAutostartDesc.textContent = isFa ? "شروع مخفی در نوار وظیفه هنگام روشن شدن سیستم" : "Starts minimized in the system tray at login";
 
   el.topLangSwitch.querySelectorAll(".lang-pill").forEach((b) => {
     b.classList.toggle("active", b.dataset.lang === prefs.lang);
@@ -610,6 +617,16 @@ el.segLang.addEventListener("click", (e) => {
   updateLiveTrayIcon();
 });
 
+el.chkAutostart.addEventListener("change", async () => {
+  if (!tauriCore) return;
+  try {
+    const state = await tauriCore.invoke("set_autostart", { enabled: el.chkAutostart.checked });
+    el.chkAutostart.checked = Boolean(state);
+  } catch (_) {
+    el.chkAutostart.checked = !el.chkAutostart.checked;
+  }
+});
+
 el.btnCheckUpdateInSettings.addEventListener("click", handleCheckUpdate);
 el.btnInstallUpdate.addEventListener("click", handleInstallUpdate);
 el.btnDismissUpdate.addEventListener("click", () => el.updateBar.classList.add("hidden"));
@@ -641,6 +658,19 @@ async function init() {
       el.versionCaption.textContent = `v${ver}`;
       await applyWindowModeToBackend();
       await setDisplayMode(prefs.displayMode, true);
+      if (!prefs.autostartInitialized) {
+        try {
+          const enabled = await tauriCore.invoke("set_autostart", { enabled: true });
+          el.chkAutostart.checked = Boolean(enabled);
+          prefs.autostartInitialized = true;
+          savePrefs();
+        } catch (_) {}
+      } else {
+        try {
+          const enabled = await tauriCore.invoke("get_autostart");
+          el.chkAutostart.checked = Boolean(enabled);
+        } catch (_) {}
+      }
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(updateLiveTrayIcon);
       } else {
