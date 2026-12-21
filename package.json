@@ -1,6 +1,6 @@
 {
   "name": "nura-calendar-win11",
-  "version": "1.0.0",
+  "version": "1.0.5",
   "private": true,
   "description": "Lightweight offline Persian (Jalali) Calendar widget for Windows 11 inspired by Nura Calendar",
   "scripts": {
